@@ -61,80 +61,218 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setupWebView()
     }
 
+    private lateinit var messagesContainer: LinearLayout
+    private lateinit var statusText: TextView
+    private lateinit var micButton: Button
+
     private fun buildInterface() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFFF7F7F7.toInt())
+            setBackgroundColor(0xFF0B1020.toInt())
         }
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(6, 4, 6, 4)
+            setPadding(10, 8, 10, 8)
+            setBackgroundColor(0xFF111A2D.toInt())
         }
-        nav.addView(Button(this).apply {
-            text = "💬 ChatGPT"
-            setOnClickListener { showChat() }
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        nav.addView(Button(this).apply {
-            text = "🎙 Голосовой помощник"
-            setOnClickListener { showVoice() }
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        nav.addView(Button(this).apply {
-            text = "Настроить ИИ"
-            setOnClickListener { configureAi() }
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        fun navButton(label: String, action: () -> Unit) = Button(this).apply {
+            text = label
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(0xFFEAF2FF.toInt())
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF263B60.toInt()))
+            setOnClickListener { action() }
+        }
+        nav.addView(navButton("💬 ChatGPT") { showChat() },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        nav.addView(navButton("✦ Голосовой ИИ") { showVoice() },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        nav.addView(navButton("⚙ ИИ") { configureAi() },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.65f))
         root.addView(nav)
+
         webView = WebView(this)
         root.addView(webView, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
+
         voicePanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 14, 18, 18)
+            setPadding(16, 12, 16, 12)
+            setBackgroundColor(0xFF0B1020.toInt())
         }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(4, 8, 4, 14)
+        }
+        val orb = TextView(this).apply {
+            text = "✦"
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF9BC8FF.toInt())
+            setBackgroundColor(0xFF1D3153.toInt())
+            setPadding(12, 5, 12, 5)
+        }
+        header.addView(orb)
+        val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(12, 0, 0, 0) }
+        heading.addView(TextView(this).apply {
+            text = "ГОЛОСОВОЙ ИИ"
+            textSize = 17f
+            setTextColor(0xFFF0F5FF.toInt())
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        })
+        heading.addView(TextView(this).apply {
+            text = "Твой персональный собеседник"
+            textSize = 12f
+            setTextColor(0xFF91A4C2.toInt())
+        })
+        header.addView(heading, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(TextView(this).apply {
+            text = "● ONLINE"
+            textSize = 10f
+            setTextColor(0xFF72E0B0.toInt())
+        })
+        voicePanel.addView(header)
+
+        val statusCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(14, 10, 14, 10)
+            setBackgroundColor(0xFF15223A.toInt())
+        }
+        statusText = TextView(this).apply {
+            text = "Готов к разговору"
+            textSize = 13f
+            setTextColor(0xFFBBD3F7.toInt())
+        }
+        statusCard.addView(TextView(this).apply {
+            text = "◉"
+            textSize = 18f
+            setTextColor(0xFF69B7FF.toInt())
+            setPadding(0, 0, 10, 0)
+        })
+        statusCard.addView(statusText)
+        voicePanel.addView(statusCard)
+
+        voiceScroll = ScrollView(this).apply {
+            isFillViewport = true
+            setClipToPadding(false)
+            setPadding(0, 12, 0, 12)
+        }
+        messagesContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(2, 4, 2, 12)
+        }
+        voiceScroll.addView(messagesContainer)
+        voicePanel.addView(voiceScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        answerText = TextView(this).apply {
+            text = ""
+            textSize = 1f
+            visibility = View.GONE
+        }
+        voicePanel.addView(answerText)
+
+        val composer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(8, 8, 8, 8)
+            setBackgroundColor(0xFF15223A.toInt())
+        }
+        recognizedText = EditText(this).apply {
+            hint = "Напиши сообщение…"
+            textSize = 15f
+            setTextColor(0xFFF0F5FF.toInt())
+            setHintTextColor(0xFF8294B2.toInt())
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setBackgroundColor(0x00000000)
+            setPadding(8, 8, 8, 8)
+        }
+        composer.addView(recognizedText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val sendButton = Button(this).apply {
+            text = "➤"
+            textSize = 18f
+            isAllCaps = false
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF326CC2.toInt()))
+            setOnClickListener {
+                val message = recognizedText.text.toString()
+                recognizedText.setText("")
+                processCommand(message)
+            }
+        }
+        composer.addView(sendButton)
+        voicePanel.addView(composer)
+
+        micButton = Button(this).apply {
+            text = "🎙  НАЧАТЬ ГОЛОСОВОЙ ДИАЛОГ"
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(12, 12, 12, 12)
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF315FA8.toInt()))
+            setOnClickListener { if (handsFreeActive) stopHandsFree() else startSpeechRecognition() }
+        }
+        val micRow = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(0, 8, 0, 2)
+        }
+        micRow.addView(micButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        micRow.addView(TextView(this).apply {
+            text = "Говори свободно — помощник ответит голосом"
+            textSize = 11f
+            setTextColor(0xFF8294B2.toInt())
+            setPadding(0, 6, 0, 0)
+        })
+        voicePanel.addView(micRow)
+
         voiceScroll = ScrollView(this).apply { addView(voicePanel) }
         root.addView(voiceScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
-        voicePanel.addView(TextView(this).apply {
-            text = "Голосовой ИИ-помощник"
-            textSize = 24f
-            setTextColor(0xFF202124.toInt())
-            gravity = Gravity.CENTER
-        })
-        voicePanel.addView(TextView(this).apply {
-            text = "Свободно говорите с помощником. Он слушает, отправляет вопросы ИИ и отвечает голосом. Прослушивание работает, пока открыт этот экран приложения."
-            textSize = 16f
-            setPadding(0, 12, 0, 12)
-        })
-        recognizedText = EditText(this).apply {
-            hint = "Здесь появится распознанная речь"
-            minLines = 2
-            setTextSize(17f)
-        }
-        voicePanel.addView(recognizedText)
-        voicePanel.addView(Button(this).apply {
-            text = "🎙 Начать / остановить слушание"
-            textSize = 18f
-            setOnClickListener { if (handsFreeActive) stopHandsFree() else startSpeechRecognition() }
-        })
-        voicePanel.addView(Button(this).apply {
-            text = "Спросить / выполнить"
-            setOnClickListener { processCommand(recognizedText.text.toString()) }
-        })
-        answerText = TextView(this).apply {
-            text = "Ответ помощника появится здесь."
-            textSize = 18f
-            setTextColor(0xFF202124.toInt())
-            setPadding(0, 18, 0, 12)
-        }
-        voicePanel.addView(answerText)
-        voicePanel.addView(Button(this).apply {
-            text = "Озвучить ответ"
-            setOnClickListener { speak(answerText.text.toString()) }
-        })
         setContentView(root)
+        appendMessage("assistant", "Привет! Я твой голосовой ИИ-помощник. Можешь говорить со мной или написать сообщение.")
         showVoice()
+    }
+
+    private fun appendMessage(role: String, message: String) {
+        if (!::messagesContainer.isInitialized || message.isBlank()) return
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (role == "user") Gravity.END else Gravity.START
+            setPadding(0, 5, 0, 5)
+        }
+        val label = TextView(this).apply {
+            text = if (role == "user") "ТЫ" else "✦ ИИ-ПОМОЩНИК"
+            textSize = 10f
+            setTextColor(if (role == "user") 0xFF7FAFFF.toInt() else 0xFF79D9D0.toInt())
+            setPadding(8, 0, 8, 4)
+        }
+        val bubble = TextView(this).apply {
+            text = message
+            textSize = 15f
+            setTextColor(0xFFEAF1FF.toInt())
+            setPadding(14, 11, 14, 11)
+            maxWidth = (resources.displayMetrics.widthPixels * 0.82f).toInt()
+            setBackgroundColor(if (role == "user") 0xFF244B80.toInt() else 0xFF1A2942.toInt())
+        }
+        row.addView(label)
+        row.addView(bubble)
+        messagesContainer.addView(row)
+        voiceScroll.post { voiceScroll.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun setAssistantStatus(message: String) {
+        if (::statusText.isInitialized) statusText.text = message
     }
 
     private fun setupWebView() {
@@ -199,17 +337,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            answerText.text = "На телефоне не найден сервис распознавания речи. Проверьте приложение Google или установите голосовой сервис."
+            setAssistantStatus("Не найден сервис распознавания речи. Проверь Google.")
             return
         }
         handsFreeActive = true
-        answerText.text = "Слушаю. Можешь задавать вопросы…"
+        setAssistantStatus("Слушаю тебя…")
+        micButton.text = "■  ОСТАНОВИТЬ ПРОСЛУШИВАНИЕ"
         createSpeechRecognizer()
         beginListening()
     }
 
     private fun stopHandsFree() {
         handsFreeActive = false
+        if (::micButton.isInitialized) micButton.text = "🎙  НАЧАТЬ ГОЛОСОВОЙ ДИАЛОГ"
+        setAssistantStatus("Прослушивание остановлено")
         recognitionInProgress = false
         speechHandler.removeCallbacksAndMessages(null)
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
@@ -222,7 +363,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
-                    runOnUiThread { if (handsFreeActive) answerText.text = "Слушаю… Говори." }
+                    runOnUiThread { if (handsFreeActive) setAssistantStatus("Слушаю тебя…") }
                 }
                 override fun onBeginningOfSpeech() { }
                 override fun onRmsChanged(rmsdB: Float) { }
@@ -273,10 +414,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun processCommand(raw: String) {
         val query = raw.trim()
-        if (query.isBlank()) {
-            answerText.text = "Сначала нажмите «Слушать» и произнесите команду."
-            return
-        }
+        if (query.isBlank()) return
+        appendMessage("user", query)
+        setAssistantStatus("Обрабатываю сообщение…")
         val normalized = query.lowercase(Locale("ru", "RU"))
         val response = when {
             normalized.contains("открой чат") || normalized.contains("открой chatgpt") -> {
@@ -299,6 +439,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         if (response != null) {
             answerText.text = response
+            appendMessage("assistant", response)
+            setAssistantStatus("Отвечаю голосом…")
             speak(response)
         } else askGroq(query)
     }
@@ -331,11 +473,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val key = getSharedPreferences("voice_ai", MODE_PRIVATE).getString("groq_api_key", "").orEmpty()
         if (key.isBlank()) {
             val message = "Чтобы помощник отвечал на любые вопросы, нажмите «Настроить ИИ» и добавьте бесплатный API-ключ Groq с сайта console.groq.com."
+            appendMessage("assistant", message)
+            setAssistantStatus("Нужна настройка ИИ")
             answerText.text = message
             speak(message)
             return
         }
-        answerText.text = "Думаю…"
+        setAssistantStatus("ИИ обрабатывает запрос…")
         Thread {
             var connection: HttpURLConnection? = null
             try {
@@ -362,11 +506,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     json.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
                 } else "Ошибка Groq ($code): " + json.optJSONObject("error")?.optString("message", "Проверьте API-ключ и лимит бесплатного тарифа")
                 if (code in 200..299) aiHistory.put(JSONObject().put("role", "assistant").put("content", answer))
-                runOnUiThread { answerText.text = answer; speak(answer) }
+                runOnUiThread {
+                    appendMessage("assistant", answer)
+                    setAssistantStatus("Ответ готов")
+                    answerText.text = answer
+                    speak(answer)
+                }
             } catch (e: Exception) {
                 runOnUiThread {
-                    answerText.text = "Не удалось связаться с Groq. Проверьте интернет и ключ. Подробности: ${e.localizedMessage ?: "ошибка сети"}"
-                    speak(answerText.text.toString())
+                    val errorMessage = "Не удалось связаться с ИИ. Проверь интернет и API-ключ. Подробности: ${e.localizedMessage ?: "ошибка сети"}"
+                    appendMessage("assistant", errorMessage)
+                    setAssistantStatus("Не удалось получить ответ")
+                    answerText.text = errorMessage
+                    speak(errorMessage)
                 }
             } finally { connection?.disconnect() }
         }.start()
