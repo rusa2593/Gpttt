@@ -184,7 +184,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { showMainMenu() }
         }
         val settingsButton = Button(this).apply {
-            text = "⚙  НАСТРОЙКИ"
+            text = "🔑  НАСТРОИТЬ ИИ / API-КЛЮЧ"
             isAllCaps = false
             textSize = 11f
             setTextColor(0xFFBFE4FF.toInt())
@@ -294,7 +294,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "◷   Активность системы",
             "♧   Уведомления",
             "⚿   Безопасность",
-            "⚙   Настройки",
+            "🔑   Настройки и API-ключ",
             "ⓘ   О приложении"
         )
         android.app.AlertDialog.Builder(this)
@@ -593,8 +593,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setText(getSharedPreferences("voice_ai", MODE_PRIVATE).getString("groq_api_key", ""))
         }
         android.app.AlertDialog.Builder(this)
-            .setTitle("Подключение искусственного интеллекта")
-            .setMessage("Для свободного диалога нужен бесплатный API-ключ Groq. Создайте его на console.groq.com. Ключ сохранится только в настройках приложения на телефоне. Не публикуйте его в GitHub и не отправляйте другим людям.")
+            .setTitle("НАСТРОЙКА ИСКУССТВЕННОГО ИНТЕЛЛЕКТА")
+            .setMessage("Вставьте API-ключ Groq. Получить его можно на console.groq.com. Ключ сохраняется на этом телефоне. Не публикуйте его в GitHub и не отправляйте другим людям.")
             .setView(input)
             .setPositiveButton("Сохранить и проверить") { _, _ ->
                 val key = input.text.toString().trim()
@@ -605,6 +605,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     answerText.text = "Ключ сохранён. Проверяю подключение…"
                     askGroq("Ответь коротко: подключение работает.")
                 }
+            }
+            .setNeutralButton("Удалить ключ") { _, _ ->
+                getSharedPreferences("voice_ai", MODE_PRIVATE).edit().remove("groq_api_key").apply()
+                answerText.text = "API-ключ удалён. Для свободного диалога добавьте новый ключ."
+                setAssistantStatus("ИИ не подключён")
             }
             .setNegativeButton("Отмена", null)
             .show()
