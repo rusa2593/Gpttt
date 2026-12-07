@@ -114,7 +114,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 3, 0, 0)
         })
         val deviceLine = TextView(this).apply {
-            text = "PERSONAL AI NETWORK  /  NODE 01 ACTIVE"
+            text = "UNIVERSE NEURAL SYSTEM  /  CORE NODE 01"
             textSize = 9f
             gravity = Gravity.CENTER
             setTextColor(0xFF829ABB.toInt())
