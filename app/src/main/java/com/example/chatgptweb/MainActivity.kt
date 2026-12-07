@@ -184,7 +184,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, dp(6), 0, dp(6))
         }
         val menuButton = Button(this).apply {
-            text = "☰  МЕНЮ"
+            text = "☰  МЕНЮ  •  СВАЙП →"
             isAllCaps = false
             textSize = 11f
             setTextColor(0xFFBFE4FF.toInt())
@@ -829,7 +829,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (handsFreeActive) stopHandsFree() else super.onBackPressed()
+        if (menuOpen) closeMenuDrawer()
+        else if (handsFreeActive) stopHandsFree()
+        else super.onBackPressed()
     }
 
     override fun onDestroy() {
