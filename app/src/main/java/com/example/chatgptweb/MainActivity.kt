@@ -952,8 +952,26 @@ private class VoiceOrbView(context: android.content.Context) : View(context) {
             canvas.drawCircle(cx + radius * 1.08f, cy, 3f * resources.displayMetrics.density, glow)
             canvas.restore()
         }
-        glow.color = 0xFFB7E8FF.toInt()
-        canvas.drawCircle(cx - base * 0.18f, cy - base * 0.22f, base * 0.09f, glow)
+        // Luminous neural nucleus instead of a static microphone glyph.
+        val coreRadius = base * (0.27f + if (active) 0.035f * kotlin.math.sin(phase * 2.0).toFloat() else 0f)
+        val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.RadialGradient(
+                cx - coreRadius * 0.28f, cy - coreRadius * 0.32f, coreRadius * 1.65f,
+                intArrayOf(0xFFF4FDFF.toInt(), 0xFF82D9FF.toInt(), 0xFF2878D0.toInt(), 0xFF102B55.toInt()),
+                floatArrayOf(0f, 0.24f, 0.62f, 1f), android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        glow.color = 0xAA4DBBFF.toInt()
+        glow.setShadowLayer(base * 0.38f, 0f, 0f, 0xFF4BB9FF.toInt())
+        canvas.drawCircle(cx, cy, coreRadius * 1.42f, glow)
+        glow.clearShadowLayer()
+        canvas.drawCircle(cx, cy, coreRadius, corePaint)
+        corePaint.shader = null
+        ring.color = 0xD6DDF8FF.toInt()
+        ring.strokeWidth = 1.4f * resources.displayMetrics.density
+        canvas.drawCircle(cx, cy, coreRadius * 1.16f, ring)
+        glow.color = 0xFFE9FBFF.toInt()
+        canvas.drawCircle(cx - coreRadius * 0.3f, cy - coreRadius * 0.34f, coreRadius * 0.12f, glow)
         glow.color = 0xFF142B4D.toInt()
         wave.color = if (speaking) 0xFF8CDBFF.toInt() else 0xFF69B8FF.toInt()
         val path = android.graphics.Path()
@@ -966,11 +984,6 @@ private class VoiceOrbView(context: android.content.Context) : View(context) {
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         canvas.drawPath(path, wave)
-        val capsule = RectF(cx - base * 0.14f, cy - base * 0.35f, cx + base * 0.14f, cy + base * 0.18f)
-        canvas.drawRoundRect(capsule, base * 0.14f, base * 0.14f, mic)
-        canvas.drawArc(RectF(cx - base * 0.34f, cy - base * 0.06f, cx + base * 0.34f, cy + base * 0.53f), 0f, 180f, false, mic)
-        canvas.drawLine(cx, cy + base * 0.47f, cx, cy + base * 0.68f, mic)
-        canvas.drawLine(cx - base * 0.19f, cy + base * 0.68f, cx + base * 0.19f, cy + base * 0.68f, mic)
-        postInvalidateDelayed(40)
+        // Waveform and animated core form the live voice visualizer.\n        postInvalidateDelayed(40)
     }
 }
