@@ -80,9 +80,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun buildInterface() {
         root = SwipeFrameLayout(this).apply {
             background = roundedSurface(intArrayOf(0xFF050B18.toInt(), 0xFF0B1830.toInt(), 0xFF071020.toInt()), 0, 0, 0)
-            onHorizontalSwipe = { direction ->
-                if (direction > 0 && !menuOpen) openMenuDrawer()
-                else if (direction < 0 && menuOpen) closeMenuDrawer()
+            onHorizontalSwipe = {
+                // A horizontal page gesture toggles between Home and the full-screen Modules page.
+                if (!menuOpen) openMenuDrawer() else closeMenuDrawer()
             }
         }
         voicePanel = LinearLayout(this).apply {
@@ -184,7 +184,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, dp(6), 0, dp(6))
         }
         val menuButton = Button(this).apply {
-            text = "☰  МЕНЮ  •  СВАЙП →"
+            text = "☰  МОДУЛИ  •  ЛИСТАЙ →"
             isAllCaps = false
             textSize = 11f
             setTextColor(0xFFBFE4FF.toInt())
@@ -286,11 +286,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         menuDrawer = buildMenuDrawer()
-        val drawerWidth = (resources.displayMetrics.widthPixels * 0.84f).toInt()
-        menuDrawer.translationX = -drawerWidth.toFloat()
+        val pageWidth = resources.displayMetrics.widthPixels
+        menuDrawer.translationX = pageWidth.toFloat()
         menuDrawer.visibility = View.GONE
         root.addView(menuDrawer, FrameLayout.LayoutParams(
-            drawerWidth, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         setContentView(root)
         appendMessage("assistant", "UNIVERSE готова к работе. Я могу общаться голосом и текстом. Подключение компьютера и сервера пока не настроено.")
@@ -298,32 +298,42 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun buildMenuDrawer(): LinearLayout {
-        val drawer = LinearLayout(this).apply {
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedSurface(
-                intArrayOf(0xFF0A1427.toInt(), 0xFF102541.toInt(), 0xFF071020.toInt()),
-                0xFF3977B5.toInt(), dp(0), dp(1)
+                intArrayOf(0xFF050B18.toInt(), 0xFF0B1B34.toInt(), 0xFF071020.toInt()),
+                0, 0, 0
             )
-            setPadding(dp(18), dp(28), dp(14), dp(16))
-            elevation = dp(18).toFloat()
+            setPadding(dp(20), dp(34), dp(20), dp(22))
         }
-        drawer.addView(TextView(this).apply {
+        page.addView(TextView(this).apply {
             text = "U N I V E R S E"
-            textSize = 21f
-            letterSpacing = 0.22f
-            gravity = Gravity.CENTER_VERTICAL
-            setTextColor(0xFFEAF5FF.toInt())
+            textSize = 28f
+            letterSpacing = 0.26f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF0F8FF.toInt())
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
-        drawer.addView(TextView(this).apply {
-            text = "NAVIGATION  •  SYSTEM MODULES"
-            textSize = 9f
-            letterSpacing = 0.14f
-            setTextColor(0xFF79BDF5.toInt())
-            setPadding(0, dp(6), 0, dp(20))
+        page.addView(TextView(this).apply {
+            text = "SYSTEM MODULES  /  NAVIGATION"
+            textSize = 10f
+            letterSpacing = 0.18f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF73C5FF.toInt())
+            setPadding(0, dp(8), 0, dp(8))
         })
-        val list = ScrollView(this).apply { isFillViewport = false }
-        val items = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(TextView(this).apply {
+            text = "Выбери модуль системы"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFB7CDE8.toInt())
+            setPadding(0, 0, 0, dp(22))
+        })
+        val list = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+        }
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val entries = listOf(
             "⌂" to "Главная",
             "▤" to "Центр задач",
@@ -338,78 +348,98 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "⚙" to "Настройки ИИ / API",
             "ⓘ" to "О UNIVERSE"
         )
-        entries.forEachIndexed { index, entry ->
-            val item = LinearLayout(this).apply {
+        entries.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), dp(13), dp(8), dp(13))
-                background = roundedSurface(
-                    intArrayOf(0xFF142A46.toInt(), 0xFF0D1C32.toInt()),
-                    0xFF27496C.toInt(), dp(13), dp(1)
-                )
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    closeMenuDrawer()
-                    when (index) {
-                        0 -> { setAssistantStatus("Готов к разговору"); voiceScroll.visibility = View.VISIBLE }
-                        1 -> showSection("ЦЕНТР ЗАДАЧ", "Поручения и очередь выполнения", "Сервер задач пока не подключён. Здесь появятся активные, ожидающие и завершённые задачи.")
-                        2 -> showSection("УСТРОЙСТВА", "Телефон • активен\\nПК Windows 10 • не подключён\\nСервер • не настроен", "После установки Windows-агента здесь появятся состояние соединения, ИИ-управление и удалённый рабочий стол.")
-                        3 -> showSection("ФАЙЛЫ", "Единое пространство файлов", "Удалённый доступ к файлам будет доступен после настройки защищённого соединения.")
-                        4 -> showSection("ПАМЯТЬ И ПРОЕКТЫ", "Контекст и рабочие пространства", "Общая память и синхронизация проектов ещё не подключены.")
-                        5 -> showSection("ИНТЕРНЕТ И ПОИСК", "Поиск и источники", "Расширенный браузерный поиск будет добавлен отдельно.")
-                        6 -> showSection("ИНСТРУМЕНТЫ", "Возможности системы", "Инструменты управления ПК появятся после подключения Windows-агента.")
-                        7 -> showSection("АКТИВНОСТЬ", "Журнал событий", "Журнал удалённых задач пока пуст: агенты ещё не подключены.")
-                        8 -> showSection("УВЕДОМЛЕНИЯ", "Результаты и важные события", "Системные уведомления ещё не настроены.")
-                        9 -> showSection("БЕЗОПАСНОСТЬ", "Доступ и подтверждения", "Защита удалённых действий и подтверждения опасных операций будут реализованы при подключении устройств.")
-                        10 -> configureAi()
-                        11 -> showSection("UNIVERSE", "YOUR PERSONAL INTELLIGENCE SYSTEM", "Android-оболочка персональной интеллектуальной системы.")
+                gravity = Gravity.CENTER
+            }
+            pair.forEach { entry ->
+                val index = entries.indexOf(entry)
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8), dp(19), dp(8), dp(19))
+                    background = roundedSurface(
+                        intArrayOf(0xFF162E4D.toInt(), 0xFF0D1D33.toInt()),
+                        0xFF315D88.toInt(), dp(19), dp(1)
+                    )
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        closeMenuDrawer()
+                        when (index) {
+                            0 -> { setAssistantStatus("Готов к разговору"); voiceScroll.visibility = View.VISIBLE }
+                            1 -> showSection("ЦЕНТР ЗАДАЧ", "Поручения и очередь выполнения", "Сервер задач пока не подключён. Здесь появятся активные, ожидающие и завершённые задачи.")
+                            2 -> showSection("УСТРОЙСТВА", "Телефон • активен\\nПК Windows 10 • не подключён\\nСервер • не настроен", "После установки Windows-агента здесь появятся состояние соединения, ИИ-управление и удалённый рабочий стол.")
+                            3 -> showSection("ФАЙЛЫ", "Единое пространство файлов", "Удалённый доступ к файлам будет доступен после настройки защищённого соединения.")
+                            4 -> showSection("ПАМЯТЬ И ПРОЕКТЫ", "Контекст и рабочие пространства", "Общая память и синхронизация проектов ещё не подключены.")
+                            5 -> showSection("ИНТЕРНЕТ И ПОИСК", "Поиск и источники", "Расширенный браузерный поиск будет добавлен отдельно.")
+                            6 -> showSection("ИНСТРУМЕНТЫ", "Возможности системы", "Инструменты управления ПК появятся после подключения Windows-агента.")
+                            7 -> showSection("АКТИВНОСТЬ", "Журнал событий", "Журнал удалённых задач пока пуст: агенты ещё не подключены.")
+                            8 -> showSection("УВЕДОМЛЕНИЯ", "Результаты и важные события", "Системные уведомления ещё не настроены.")
+                            9 -> showSection("БЕЗОПАСНОСТЬ", "Доступ и подтверждения", "Защита удалённых действий и подтверждения опасных операций будут реализованы при подключении устройств.")
+                            10 -> configureAi()
+                            11 -> showSection("UNIVERSE", "YOUR PERSONAL INTELLIGENCE SYSTEM", "Android-оболочка персональной интеллектуальной системы.")
+                        }
                     }
                 }
+                tile.addView(TextView(this).apply {
+                    text = entry.first
+                    textSize = 29f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFF83D5FF.toInt())
+                    setPadding(0, 0, 0, dp(9))
+                })
+                tile.addView(TextView(this).apply {
+                    text = entry.second
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFFE2F0FF.toInt())
+                })
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                    if (row.childCount > 0) leftMargin = dp(10)
+                })
             }
-            item.addView(TextView(this).apply {
-                text = entry.first
-                textSize = 19f
-                gravity = Gravity.CENTER
-                setTextColor(0xFF72C9FF.toInt())
-                setPadding(0, 0, dp(12), 0)
-            })
-            item.addView(TextView(this).apply {
-                text = entry.second
-                textSize = 13f
-                setTextColor(0xFFD8E9FC.toInt())
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            items.addView(item, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(7)
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(10) })
+            grid.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(10)
             })
         }
-        list.addView(items)
-        drawer.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        drawer.addView(TextView(this).apply {
-            text = "SWIPE LEFT TO RETURN  ←"
+        list.addView(grid)
+        page.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        page.addView(TextView(this).apply {
+            text = "← / →  СВАЙП ДЛЯ ВОЗВРАТА НА ГЛАВНЫЙ ЭКРАН"
             textSize = 9f
-            letterSpacing = 0.1f
+            letterSpacing = 0.08f
             gravity = Gravity.CENTER
-            setTextColor(0xFF7194BA.toInt())
-            setPadding(0, dp(12), 0, 0)
+            setTextColor(0xFF78A5D1.toInt())
+            setPadding(0, dp(16), 0, 0)
         })
-        return drawer
+        return page
     }
 
     private fun openMenuDrawer() {
         if (menuOpen || !::menuDrawer.isInitialized) return
         menuOpen = true
+        val width = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
         menuDrawer.visibility = View.VISIBLE
-        menuDrawer.animate().translationX(0f).setDuration(260).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        menuDrawer.translationX = width.toFloat()
+        voiceScroll.animate().translationX(-width.toFloat()).setDuration(300)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        menuDrawer.animate().translationX(0f).setDuration(300)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     }
 
     private fun closeMenuDrawer() {
         if (!menuOpen || !::menuDrawer.isInitialized) return
         menuOpen = false
-        val width = menuDrawer.width.takeIf { it > 0 } ?: (resources.displayMetrics.widthPixels * 0.84f).toInt()
-        menuDrawer.animate().translationX(-width.toFloat()).setDuration(230).setInterpolator(android.view.animation.DecelerateInterpolator()).withEndAction {
-            if (!menuOpen) menuDrawer.visibility = View.GONE
-        }.start()
+        val width = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        menuDrawer.animate().translationX(width.toFloat()).setDuration(280)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).withEndAction {
+                if (!menuOpen) menuDrawer.visibility = View.GONE
+            }.start()
+        voiceScroll.animate().translationX(0f).setDuration(280)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     }
 
     private fun showSection(title: String, subtitle: String, details: String) {
