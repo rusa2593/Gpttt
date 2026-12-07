@@ -372,23 +372,53 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 override fun onEndOfSpeech() { recognitionInProgress = false }
                 override fun onError(error: Int) {
                     recognitionInProgress = false
+                    val reason = when (error) {
+                        1 -> "тайм-аут сети"
+                        2 -> "нет соединения с сервисом распознавания"
+                        3 -> "ошибка записи звука"
+                        4 -> "ошибка сервера распознавания"
+                        5 -> "ошибка аудиосервиса"
+                        6 -> "не обнаружена речь"
+                        7 -> "не удалось разобрать слова"
+                        8 -> "сервис распознавания занят"
+                        9 -> "нет разрешения на микрофон"
+                        10 -> "слишком много запросов"
+                        11 -> "сервис распознавания отключился"
+                        12 -> "русский языковой пакет недоступен"
+                        13 -> "русский язык не поддерживается сервисом"
+                        else -> "неизвестная ошибка ($error)"
+                    }
                     if (handsFreeActive && voiceScroll.visibility == View.VISIBLE) {
-                        speechHandler.postDelayed({ beginListening() }, 800)
+                        setAssistantStatus("Распознавание: $reason. Повторяю…")
+                        if (error == 9) {
+                            stopHandsFree()
+                            setAssistantStatus("Нет доступа к микрофону. Разреши его в настройках Android.")
+                        } else {
+                            speechHandler.postDelayed({
+                                if (handsFreeActive && (error == 5 || error == 11)) createSpeechRecognizer()
+                                beginListening()
+                            }, if (error == 6 || error == 7) 500L else 1400L)
+                        }
                     }
                 }
                 override fun onResults(results: Bundle?) {
                     recognitionInProgress = false
-                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
                     if (text.isNotBlank() && handsFreeActive) {
                         recognizedText.setText(text)
+                        setAssistantStatus("Речь распознана. Отправляю запрос…")
                         processCommand(text)
                     } else if (handsFreeActive) {
-                        speechHandler.postDelayed({ beginListening() }, 250)
+                        setAssistantStatus("Не удалось разобрать фразу. Слушаю снова…")
+                        speechHandler.postDelayed({ beginListening() }, 500)
                     }
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
                     val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                    if (!partial.isNullOrBlank() && handsFreeActive) recognizedText.setText(partial)
+                    if (!partial.isNullOrBlank() && handsFreeActive) {
+                        recognizedText.setText(partial)
+                        setAssistantStatus("Слышу: $partial")
+                    }
                 }
                 override fun onEvent(eventType: Int, params: Bundle?) { }
             })
@@ -401,6 +431,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
+            putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
