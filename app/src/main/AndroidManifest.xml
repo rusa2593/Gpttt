@@ -8,7 +8,8 @@
     </queries>
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="Голосовой ИИ"\n        android:icon="@drawable/ic_voice_ai"
+        android:label="Голосовой ИИ"
+        android:icon="@drawable/ic_voice_ai"
         android:usesCleartextTraffic="false">
         <activity
             android:name="com.example.chatgptweb.MainActivity"
