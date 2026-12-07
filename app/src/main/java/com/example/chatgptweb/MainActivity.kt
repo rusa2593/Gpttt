@@ -63,7 +63,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
         buildInterface()
-        setupWebView()
+        // ChatGPT WebView removed: Jarvis is the app's only interface.
     }
 
     private lateinit var messagesContainer: LinearLayout
@@ -77,33 +77,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF0B1020.toInt())
         }
-        val nav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(10, 8, 10, 8)
-            setBackgroundColor(0xFF111A2D.toInt())
-        }
-        fun navButton(label: String, action: () -> Unit) = Button(this).apply {
-            text = label
-            textSize = 12f
-            isAllCaps = false
-            setTextColor(0xFFEAF2FF.toInt())
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF263B60.toInt()))
-            setOnClickListener { action() }
-        }
-        nav.addView(navButton("💬 ChatGPT") { showChat() },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        nav.addView(navButton("✦ Голосовой ИИ") { showVoice() },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        nav.addView(navButton("⚙ ИИ") { configureAi() },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.65f))
-        root.addView(nav)
-
-        webView = WebView(this)
-        root.addView(webView, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
-
         voicePanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(16, 12, 16, 12)
@@ -111,37 +84,34 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(4, 8, 4, 14)
-        }
-        val orb = TextView(this).apply {
-            text = "✦"
-            textSize = 27f
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setTextColor(0xFF9BC8FF.toInt())
-            setBackgroundColor(0xFF1D3153.toInt())
-            setPadding(12, 5, 12, 5)
+            setPadding(4, 5, 4, 10)
         }
-        header.addView(orb)
-        val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(12, 0, 0, 0) }
-        heading.addView(TextView(this).apply {
-            text = "ГОЛОСОВОЙ ИИ"
-            textSize = 17f
-            setTextColor(0xFFF0F5FF.toInt())
+        header.addView(TextView(this).apply {
+            text = "J A R V I S"
+            textSize = 22f
+            letterSpacing = 0.28f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFEAF4FF.toInt())
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
-        heading.addView(TextView(this).apply {
-            text = "Твой персональный собеседник"
-            textSize = 12f
-            setTextColor(0xFF91A4C2.toInt())
-        })
-        header.addView(heading, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(this).apply {
-            text = "● ONLINE"
-            textSize = 10f
-            setTextColor(0xFF72E0B0.toInt())
+            text = "PERSONAL INTELLIGENCE SYSTEM"
+            textSize = 9f
+            letterSpacing = 0.18f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF79BDF5.toInt())
+            setPadding(0, 3, 0, 0)
         })
+        val deviceLine = TextView(this).apply {
+            text = "ТЕЛЕФОН  •  АКТИВЕН     ПК  •  НЕ ПОДКЛЮЧЁН     СЕРВЕР  •  НЕ ПРОВЕРЕН"
+            textSize = 8f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF829ABB.toInt())
+            setPadding(0, 9, 0, 0)
+        }
+        header.addView(deviceLine)
         voicePanel.addView(header)
 
         val hero = LinearLayout(this).apply {
@@ -264,7 +234,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         setContentView(root)
-        appendMessage("assistant", "Привет! Я твой голосовой ИИ-помощник. Можешь говорить со мной или написать сообщение.")
+        appendMessage("assistant", "Система Джарвис готова. Я могу общаться голосом и текстом. Подключение компьютера и сервера пока не настроено.")
         showVoice()
     }
 
@@ -342,16 +312,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showChat() {
-        webView.visibility = View.VISIBLE
-        voiceScroll.visibility = View.GONE
-        if (handsFreeActive) {
-            recognitionInProgress = false
-            try { speechRecognizer?.cancel() } catch (_: Exception) {}
-        }
+        // Legacy navigation target retained for compatibility; the Jarvis screen is now the only screen.
+        showVoice()
     }
 
     private fun showVoice() {
-        webView.visibility = View.GONE
         voiceScroll.visibility = View.VISIBLE
         if (handsFreeActive) speechHandler.postDelayed({ beginListening() }, 350)
     }
@@ -634,8 +599,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (voiceScroll.visibility == View.VISIBLE) showChat()
-        else if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (handsFreeActive) stopHandsFree() else super.onBackPressed()
     }
 
     override fun onDestroy() {
