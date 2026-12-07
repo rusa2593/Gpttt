@@ -89,7 +89,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(4, 5, 4, 10)
         }
         header.addView(TextView(this).apply {
-            text = "J A R V I S"
+            text = "U N I V E R S E"
             textSize = 22f
             letterSpacing = 0.28f
             gravity = Gravity.CENTER
@@ -97,7 +97,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
         header.addView(TextView(this).apply {
-            text = "PERSONAL INTELLIGENCE SYSTEM"
+            text = "YOUR PERSONAL INTELLIGENCE SYSTEM"
             textSize = 9f
             letterSpacing = 0.18f
             gravity = Gravity.CENTER
@@ -122,7 +122,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceOrb = VoiceOrbView(this)
         hero.addView(voiceOrb, LinearLayout.LayoutParams(dp(176), dp(176)))
         hero.addView(TextView(this).apply {
-            text = "ТВОЙ ГОЛОСОВОЙ АССИСТЕНТ"
+            text = "YOUR PERSONAL AI • VOICE INTERFACE"
             textSize = 10f
             letterSpacing = 0.18f
             gravity = Gravity.CENTER
@@ -150,6 +150,50 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         })
         statusCard.addView(statusText)
         voicePanel.addView(statusCard)
+
+        val deviceCards = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(9), 0, dp(5))
+        }
+        fun deviceCard(label: String, state: String, active: Boolean): TextView =
+            TextView(this).apply {
+                text = (if (active) "● " else "○ ") + label + "\\n" + state
+                textSize = 10f
+                gravity = Gravity.CENTER
+                setTextColor(if (active) 0xFF69DDAA.toInt() else 0xFF91A4C2.toInt())
+                setPadding(dp(5), dp(9), dp(5), dp(9))
+                setBackgroundColor(0xFF101F36.toInt())
+            }
+        deviceCards.addView(deviceCard("ТЕЛЕФОН", "Активен", true), LinearLayout.LayoutParams(0, dp(48), 1f))
+        deviceCards.addView(deviceCard("КОМПЬЮТЕР", "Не подключён", false), LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5) })
+        deviceCards.addView(deviceCard("СЕРВЕР", "Не проверен", false), LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5) })
+        voicePanel.addView(deviceCards)
+
+        val quickActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(3), 0, dp(3))
+        }
+        val menuButton = Button(this).apply {
+            text = "☰  МЕНЮ"
+            isAllCaps = false
+            textSize = 11f
+            setTextColor(0xFFBFE4FF.toInt())
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF18375B.toInt()))
+            setOnClickListener { showMainMenu() }
+        }
+        val settingsButton = Button(this).apply {
+            text = "⚙  НАСТРОЙКИ"
+            isAllCaps = false
+            textSize = 11f
+            setTextColor(0xFFBFE4FF.toInt())
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF18375B.toInt()))
+            setOnClickListener { configureAi() }
+        }
+        quickActions.addView(menuButton, LinearLayout.LayoutParams(0, dp(42), 1f))
+        quickActions.addView(settingsButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(8) })
+        voicePanel.addView(quickActions)
 
         messagesScroll = ScrollView(this).apply {
             isFillViewport = true
@@ -234,8 +278,45 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         setContentView(root)
-        appendMessage("assistant", "Система Джарвис готова. Я могу общаться голосом и текстом. Подключение компьютера и сервера пока не настроено.")
+        appendMessage("assistant", "UNIVERSE готова к работе. Я могу общаться голосом и текстом. Подключение компьютера и сервера пока не настроено.")
         showVoice()
+    }
+
+    private fun showMainMenu() {
+        val items = arrayOf(
+            "Главный экран",
+            "Задачи и планы",
+            "Устройства",
+            "Память и знания",
+            "Интернет и поиск",
+            "Инструменты",
+            "Настройки",
+            "О приложении"
+        )
+        android.app.AlertDialog.Builder(this)
+            .setTitle("UNIVERSE • МЕНЮ")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> { voiceScroll.visibility = View.VISIBLE; setAssistantStatus("Готов к разговору") }
+                    1 -> showInfo("Задачи и планы", "Раздел задач будет подключён на следующем этапе.")
+                    2 -> showInfo("Устройства", "Телефон активен. Подключение компьютера и сервера пока не настроено.")
+                    3 -> showInfo("Память и знания", "Общую память Universe добавим вместе с серверной частью.")
+                    4 -> showInfo("Интернет и поиск", "Сейчас доступен поиск через голосовые команды «найди …» или текстовый запрос.")
+                    5 -> showInfo("Инструменты", "Инструменты управления компьютером и сервером появятся после подключения агентов.")
+                    6 -> configureAi()
+                    7 -> showInfo("UNIVERSE", "Персональная интеллектуальная система. Предварительная версия интерфейса.")
+                }
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
+    private fun showInfo(title: String, message: String) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Понятно", null)
+            .show()
     }
 
     private fun appendMessage(role: String, message: String) {
@@ -500,7 +581,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun askGroq(question: String) {
         val key = getSharedPreferences("voice_ai", MODE_PRIVATE).getString("groq_api_key", "").orEmpty()
         if (key.isBlank()) {
-            val message = "Чтобы помощник отвечал на любые вопросы, нажмите «Настроить ИИ» и добавьте бесплатный API-ключ Groq с сайта console.groq.com."
+            val message = "Чтобы включить свободный диалог с ИИ, откройте меню и выберите «Настройки», затем добавьте API-ключ Groq."
             appendMessage("assistant", message)
             setAssistantStatus("Нужна настройка ИИ")
             answerText.text = message
