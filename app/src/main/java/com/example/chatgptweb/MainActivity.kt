@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
@@ -45,6 +48,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val microphoneRequestCode = 701
     private val speechRequestCode = 702
     private val aiHistory = JSONArray()
+    private var speechRecognizer: SpeechRecognizer? = null
+    private val speechHandler = Handler(Looper.getMainLooper())
+    private var handsFreeActive = false
+    private var recognitionInProgress = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,7 +102,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = Gravity.CENTER
         })
         voicePanel.addView(TextView(this).apply {
-            text = "Нажмите «Слушать» и произнесите команду или вопрос. Помощник распознает русскую речь и ответит голосом."
+            text = "Свободно говорите с помощником. Он слушает, отправляет вопросы ИИ и отвечает голосом. Прослушивание работает, пока открыт этот экран приложения."
             textSize = 16f
             setPadding(0, 12, 0, 12)
         })
@@ -106,9 +113,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         voicePanel.addView(recognizedText)
         voicePanel.addView(Button(this).apply {
-            text = "🎙 Слушать"
+            text = "🎙 Начать / остановить слушание"
             textSize = 18f
-            setOnClickListener { startSpeechRecognition() }
+            setOnClickListener { if (handsFreeActive) stopHandsFree() else startSpeechRecognition() }
         })
         voicePanel.addView(Button(this).apply {
             text = "Спросить / выполнить"
@@ -180,36 +187,81 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startSpeechRecognition() {
+        if (handsFreeActive) return
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), microphoneRequestCode)
             return
         }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             answerText.text = "На телефоне не найден сервис распознавания речи. Проверьте приложение Google или установите голосовой сервис."
-            speak(answerText.text.toString())
             return
         }
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите по-русски")
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        }
-        try {
-            startActivityForResult(intent, speechRequestCode)
-        } catch (_: Exception) {
-            answerText.text = "Не удалось запустить распознавание речи."
+        handsFreeActive = true
+        answerText.text = "Слушаю. Можешь задавать вопросы…"
+        createSpeechRecognizer()
+        beginListening()
+    }
+
+    private fun stopHandsFree() {
+        handsFreeActive = false
+        recognitionInProgress = false
+        speechHandler.removeCallbacksAndMessages(null)
+        try { speechRecognizer?.cancel() } catch (_: Exception) {}
+        speechRecognizer?.destroy()
+        speechRecognizer = null
+    }
+
+    private fun createSpeechRecognizer() {
+        speechRecognizer?.destroy()
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+            setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    runOnUiThread { if (handsFreeActive) answerText.text = "Слушаю… Говори." }
+                }
+                override fun onBeginningOfSpeech() { }
+                override fun onRmsChanged(rmsdB: Float) { }
+                override fun onBufferReceived(buffer: ByteArray?) { }
+                override fun onEndOfSpeech() { recognitionInProgress = false }
+                override fun onError(error: Int) {
+                    recognitionInProgress = false
+                    if (handsFreeActive && voiceScroll.visibility == View.VISIBLE) {
+                        speechHandler.postDelayed({ beginListening() }, 800)
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    recognitionInProgress = false
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    if (text.isNotBlank() && handsFreeActive) {
+                        recognizedText.setText(text)
+                        processCommand(text)
+                    } else if (handsFreeActive) {
+                        speechHandler.postDelayed({ beginListening() }, 250)
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    if (!partial.isNullOrBlank() && handsFreeActive) recognizedText.setText(partial)
+                }
+                override fun onEvent(eventType: Int, params: Bundle?) { }
+            })
         }
     }
 
-    @Deprecated("Legacy activity result API")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == speechRequestCode && resultCode == RESULT_OK) {
-            val words = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val text = words?.firstOrNull().orEmpty()
-            recognizedText.setText(text)
-            if (text.isNotBlank()) processCommand(text)
+    private fun beginListening() {
+        if (!handsFreeActive || voiceScroll.visibility != View.VISIBLE || recognitionInProgress) return
+        if (speechRecognizer == null) createSpeechRecognizer()
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        try {
+            recognitionInProgress = true
+            speechRecognizer?.startListening(intent)
+        } catch (_: Exception) {
+            recognitionInProgress = false
+            speechHandler.postDelayed({ beginListening() }, 1200)
         }
     }
 
