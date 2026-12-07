@@ -775,18 +775,31 @@ private class VoiceOrbView(context: android.content.Context) : View(context) {
         val base = minOf(width, height) * 0.34f
         val pulse = 1f + 0.035f * kotlin.math.sin(phase.toDouble()).toFloat()
         val active = listening || speaking
-        glow.color = 0x553B9BFF
-        glow.setShadowLayer(base * (if (active) 0.55f else 0.32f), 0f, 0f, 0xAA3B9BFF.toInt())
+        glow.setShadowLayer(base * (if (active) 0.62f else 0.38f), 0f, 0f, 0xAA3B9BFF.toInt())
         canvas.drawCircle(cx, cy, base * pulse, glow)
         glow.clearShadowLayer()
-        glow.color = 0xFF142B4D.toInt()
+        glow.shader = android.graphics.RadialGradient(
+            cx - base * 0.18f, cy - base * 0.2f, base * 1.25f,
+            intArrayOf(0xFF4D9BEA.toInt(), 0xFF173B69.toInt(), 0xFF08172D.toInt()),
+            null, android.graphics.Shader.TileMode.CLAMP
+        )
         canvas.drawCircle(cx, cy, base * 1.02f, glow)
+        glow.shader = null
         for (i in 0..2) {
-            ring.color = if (active) 0xAA67C8FF.toInt() else 0x665B91C8
-            ring.alpha = 210 - i * 45
-            val radius = base * (1.18f + i * 0.19f) + if (active) 5f * kotlin.math.sin((phase + i).toDouble()).toFloat() else 0f
-            canvas.drawCircle(cx, cy, radius, ring)
+            ring.color = if (active) 0xCC7BD8FF.toInt() else 0x7765A8D8
+            ring.alpha = 220 - i * 42
+            val radius = base * (1.12f + i * 0.2f) + if (active) 5f * kotlin.math.sin((phase + i).toDouble()).toFloat() else 0f
+            canvas.save()
+            canvas.rotate((phase * (if (i % 2 == 0) 1f else -0.72f) * 57.3f) + i * 28f, cx, cy)
+            val orbit = RectF(cx - radius * 1.2f, cy - radius * 0.42f, cx + radius * 1.2f, cy + radius * 0.42f)
+            canvas.drawOval(orbit, ring)
+            glow.color = if (active) 0xFFB7F0FF.toInt() else 0xFF75B7EA.toInt()
+            canvas.drawCircle(cx + radius * 1.08f, cy, dp(3).toFloat(), glow)
+            canvas.restore()
         }
+        glow.color = 0xFFB7E8FF.toInt()
+        canvas.drawCircle(cx - base * 0.18f, cy - base * 0.22f, base * 0.09f, glow)
+        glow.color = 0xFF142B4D.toInt()
         wave.color = if (speaking) 0xFF8CDBFF.toInt() else 0xFF69B8FF.toInt()
         val path = android.graphics.Path()
         val span = base * 1.35f
