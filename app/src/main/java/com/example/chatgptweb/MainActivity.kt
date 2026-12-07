@@ -64,6 +64,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var messagesContainer: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var micButton: Button
+    private lateinit var messagesScroll: ScrollView
 
     private fun buildInterface() {
         root = LinearLayout(this).apply {
@@ -157,7 +158,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         statusCard.addView(statusText)
         voicePanel.addView(statusCard)
 
-        voiceScroll = ScrollView(this).apply {
+        messagesScroll = ScrollView(this).apply {
             isFillViewport = true
             setClipToPadding(false)
             setPadding(0, 12, 0, 12)
@@ -166,8 +167,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.VERTICAL
             setPadding(2, 4, 2, 12)
         }
-        voiceScroll.addView(messagesContainer)
-        voicePanel.addView(voiceScroll, LinearLayout.LayoutParams(
+        messagesScroll.addView(messagesContainer)
+        voicePanel.addView(messagesScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
@@ -268,7 +269,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         row.addView(label)
         row.addView(bubble)
         messagesContainer.addView(row)
-        voiceScroll.post { voiceScroll.fullScroll(View.FOCUS_DOWN) }
+        messagesScroll.post { messagesScroll.fullScroll(View.FOCUS_DOWN) }
     }
 
     private fun setAssistantStatus(message: String) {
