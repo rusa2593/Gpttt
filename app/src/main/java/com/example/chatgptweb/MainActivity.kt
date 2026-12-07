@@ -393,13 +393,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun roundedSurface(
         colors: IntArray,
         strokeColor: Int,
-        cornerRadius: Int,
+        radiusPx: Int,
         strokeWidth: Int
     ): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
         colors
     ).apply {
-        cornerRadius = cornerRadius.toFloat()
+        cornerRadius = radiusPx.toFloat()
         if (strokeWidth > 0) setStroke(strokeWidth, strokeColor)
     }
 
@@ -794,7 +794,7 @@ private class VoiceOrbView(context: android.content.Context) : View(context) {
             val orbit = RectF(cx - radius * 1.2f, cy - radius * 0.42f, cx + radius * 1.2f, cy + radius * 0.42f)
             canvas.drawOval(orbit, ring)
             glow.color = if (active) 0xFFB7F0FF.toInt() else 0xFF75B7EA.toInt()
-            canvas.drawCircle(cx + radius * 1.08f, cy, dp(3).toFloat(), glow)
+            canvas.drawCircle(cx + radius * 1.08f, cy, 3f * resources.displayMetrics.density, glow)
             canvas.restore()
         }
         glow.color = 0xFFB7E8FF.toInt()
