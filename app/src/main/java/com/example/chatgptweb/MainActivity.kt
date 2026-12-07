@@ -158,7 +158,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         fun deviceCard(label: String, state: String, active: Boolean): TextView =
             TextView(this).apply {
-                text = (if (active) "● " else "○ ") + label + "\\n" + state
+                text = (if (active) "● " else "○ ") + label + "\n" + state
                 textSize = 10f
                 gravity = Gravity.CENTER
                 setTextColor(if (active) 0xFF69DDAA.toInt() else 0xFF91A4C2.toInt())
