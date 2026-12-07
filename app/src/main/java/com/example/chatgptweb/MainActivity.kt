@@ -45,7 +45,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var webView: WebView
     private lateinit var root: LinearLayout
     private lateinit var voicePanel: LinearLayout
-    private lateinit var voiceScroll: ScrollView
+    private lateinit var voiceScroll: LinearLayout
     private lateinit var recognizedText: EditText
     private lateinit var answerText: TextView
     private var tts: TextToSpeech? = null
@@ -259,10 +259,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         })
         voicePanel.addView(micRow)
 
-        voiceScroll = ScrollView(this).apply {
-            isFillViewport = true
-            addView(voicePanel, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        }
+        voiceScroll = voicePanel
         root.addView(voiceScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
