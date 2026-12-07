@@ -16,6 +16,11 @@ import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.animation.ValueAnimator
+import android.view.animation.LinearInterpolator
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
@@ -65,6 +70,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var statusText: TextView
     private lateinit var micButton: Button
     private lateinit var messagesScroll: ScrollView
+    private lateinit var voiceOrb: VoiceOrbView
 
     private fun buildInterface() {
         root = LinearLayout(this).apply {
@@ -137,6 +143,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(0xFF72E0B0.toInt())
         })
         voicePanel.addView(header)
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(0, 2, 0, 8)
+        }
+        voiceOrb = VoiceOrbView(this)
+        hero.addView(voiceOrb, LinearLayout.LayoutParams(dp(176), dp(176)))
+        hero.addView(TextView(this).apply {
+            text = "ТВОЙ ГОЛОСОВОЙ АССИСТЕНТ"
+            textSize = 10f
+            letterSpacing = 0.18f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF91BCEB.toInt())
+            setPadding(0, 2, 0, 0)
+        })
+        voicePanel.addView(hero)
 
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -236,7 +259,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         })
         voicePanel.addView(micRow)
 
-        voiceScroll = ScrollView(this).apply { addView(voicePanel) }
+        voiceScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(voicePanel, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
         root.addView(voiceScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
@@ -275,6 +301,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun setAssistantStatus(message: String) {
         if (::statusText.isInitialized) statusText.text = message
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun setupWebView() {
         CookieManager.getInstance().setAcceptCookie(true)
@@ -343,6 +371,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         handsFreeActive = true
         setAssistantStatus("Слушаю тебя…")
+        if (::voiceOrb.isInitialized) voiceOrb.setListening(true)
         micButton.text = "■  ОСТАНОВИТЬ ПРОСЛУШИВАНИЕ"
         createSpeechRecognizer()
         beginListening()
@@ -352,6 +381,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         handsFreeActive = false
         if (::micButton.isInitialized) micButton.text = "🎙  НАЧАТЬ ГОЛОСОВОЙ ДИАЛОГ"
         setAssistantStatus("Прослушивание остановлено")
+        if (::voiceOrb.isInitialized) voiceOrb.setListening(false)
         recognitionInProgress = false
         speechHandler.removeCallbacksAndMessages(null)
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
@@ -367,7 +397,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     runOnUiThread { if (handsFreeActive) setAssistantStatus("Слушаю тебя…") }
                 }
                 override fun onBeginningOfSpeech() { }
-                override fun onRmsChanged(rmsdB: Float) { }
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (::voiceOrb.isInitialized) voiceOrb.setLevel(rmsdB)
+                }
                 override fun onBufferReceived(buffer: ByteArray?) { }
                 override fun onEndOfSpeech() { recognitionInProgress = false }
                 override fun onError(error: Int) {
@@ -474,6 +506,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             answerText.text = response
             appendMessage("assistant", response)
             setAssistantStatus("Отвечаю голосом…")
+            if (::voiceOrb.isInitialized) voiceOrb.setSpeaking(true)
             speak(response)
         } else askGroq(query)
     }
@@ -543,6 +576,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     appendMessage("assistant", answer)
                     setAssistantStatus("Ответ готов")
                     answerText.text = answer
+                    if (::voiceOrb.isInitialized) voiceOrb.setSpeaking(true)
                     speak(answer)
                 }
             } catch (e: Exception) {
@@ -573,6 +607,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) { }
                 override fun onDone(utteranceId: String?) {
+                    if (::voiceOrb.isInitialized) voiceOrb.setSpeaking(false)
                     if (handsFreeActive) speechHandler.postDelayed({ beginListening() }, 500)
                 }
                 @Deprecated("Deprecated in Java")
@@ -610,5 +645,65 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()
+    }
+}
+
+
+private class VoiceOrbView(context: android.content.Context) : View(context) {
+    private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.2f }
+    private val wave = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3.2f; strokeCap = Paint.Cap.ROUND }
+    private val mic = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND; color = 0xFFEAF6FF.toInt()
+    }
+    private var listening = false
+    private var speaking = false
+    private var level = 0f
+    private var phase = 0f
+    private val animator = ValueAnimator.ofFloat(0f, (Math.PI * 2).toFloat()).apply {
+        duration = 2400; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator()
+        addUpdateListener { phase = it.animatedValue as Float; invalidate() }
+        start()
+    }
+    fun setListening(value: Boolean) { listening = value; if (!value) level = 0f; invalidate() }
+    fun setSpeaking(value: Boolean) { speaking = value; invalidate() }
+    fun setLevel(value: Float) { level = ((value + 2f) / 12f).coerceIn(0f, 1f); invalidate() }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f; val cy = height / 2f
+        val base = minOf(width, height) * 0.34f
+        val pulse = 1f + 0.035f * kotlin.math.sin(phase.toDouble()).toFloat()
+        val active = listening || speaking
+        glow.color = 0x553B9BFF
+        glow.setShadowLayer(base * (if (active) 0.55f else 0.32f), 0f, 0f, 0xAA3B9BFF.toInt())
+        canvas.drawCircle(cx, cy, base * pulse, glow)
+        glow.clearShadowLayer()
+        glow.color = 0xFF142B4D.toInt()
+        canvas.drawCircle(cx, cy, base * 1.02f, glow)
+        for (i in 0..2) {
+            ring.color = if (active) 0xAA67C8FF.toInt() else 0x665B91C8
+            ring.alpha = 210 - i * 45
+            val radius = base * (1.18f + i * 0.19f) + if (active) 5f * kotlin.math.sin((phase + i).toDouble()).toFloat() else 0f
+            canvas.drawCircle(cx, cy, radius, ring)
+        }
+        wave.color = if (speaking) 0xFF8CDBFF.toInt() else 0xFF69B8FF.toInt()
+        val path = android.graphics.Path()
+        val span = base * 1.35f
+        for (i in 0..48) {
+            val x = cx - span / 2f + span * i / 48f
+            val envelope = kotlin.math.sin(Math.PI * i / 48.0).toFloat()
+            val amp = (if (active) 5f + level * 17f else 3f) * envelope
+            val y = cy + kotlin.math.sin((i * 0.42f + phase * 1.8f).toDouble()).toFloat() * amp
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        canvas.drawPath(path, wave)
+        val capsule = RectF(cx - base * 0.14f, cy - base * 0.35f, cx + base * 0.14f, cy + base * 0.18f)
+        canvas.drawRoundRect(capsule, base * 0.14f, base * 0.14f, mic)
+        canvas.drawArc(RectF(cx - base * 0.34f, cy - base * 0.06f, cx + base * 0.34f, cy + base * 0.53f), 0f, 180f, false, mic)
+        canvas.drawLine(cx, cy + base * 0.47f, cx, cy + base * 0.68f, mic)
+        canvas.drawLine(cx - base * 0.19f, cy + base * 0.68f, cx + base * 0.19f, cy + base * 0.68f, mic)
+        postInvalidateDelayed(40)
     }
 }
