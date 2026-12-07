@@ -288,6 +288,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         menuDrawer = buildMenuDrawer()
         val drawerWidth = (resources.displayMetrics.widthPixels * 0.84f).toInt()
         menuDrawer.translationX = -drawerWidth.toFloat()
+        menuDrawer.visibility = View.GONE
         root.addView(menuDrawer, FrameLayout.LayoutParams(
             drawerWidth, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START
         ))
@@ -838,6 +839,69 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 }
 
+
+private class SwipeFrameLayout(context: android.content.Context) : FrameLayout(context) {
+    var onHorizontalSwipe: ((Int) -> Unit)? = null
+    private var startX = 0f
+    private var startY = 0f
+    private var trackingSwipe = false
+
+    override fun onInterceptTouchEvent(event: android.view.MotionEvent): Boolean {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                startX = event.x
+                startY = event.y
+                trackingSwipe = true
+                return false
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (!trackingSwipe) return false
+                val dx = event.x - startX
+                val dy = event.y - startY
+                if (kotlin.math.abs(dx) > dp(34) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.25f) {
+                    return true
+                }
+            }
+            android.view.MotionEvent.ACTION_CANCEL -> trackingSwipe = false
+        }
+        return false
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                startX = event.x
+                startY = event.y
+                trackingSwipe = true
+                return true
+            }
+            android.view.MotionEvent.ACTION_UP -> {
+                if (trackingSwipe) {
+                    val dx = event.x - startX
+                    val dy = event.y - startY
+                    if (kotlin.math.abs(dx) > dp(64) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.2f) {
+                        onHorizontalSwipe?.invoke(if (dx > 0) 1 else -1)
+                    }
+                }
+                trackingSwipe = false
+                performClick()
+                return true
+            }
+            android.view.MotionEvent.ACTION_CANCEL -> {
+                trackingSwipe = false
+                return true
+            }
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+}
 
 private class VoiceOrbView(context: android.content.Context) : View(context) {
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
