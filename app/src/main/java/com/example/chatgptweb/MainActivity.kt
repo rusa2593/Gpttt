@@ -98,23 +98,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         header.addView(TextView(this).apply {
             text = "U N I V E R S E"
-            textSize = 25f
-            letterSpacing = 0.32f
+            textSize = 30f
+            letterSpacing = 0.38f
             gravity = Gravity.CENTER
             setTextColor(0xFFEAF4FF.toInt())
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
         header.addView(TextView(this).apply {
             text = "YOUR PERSONAL INTELLIGENCE SYSTEM"
-            textSize = 9f
+            textSize = 10f
             letterSpacing = 0.18f
             gravity = Gravity.CENTER
             setTextColor(0xFF79BDF5.toInt())
             setPadding(0, 3, 0, 0)
         })
         val deviceLine = TextView(this).apply {
-            text = "PERSONAL AI NETWORK  •  ANDROID NODE ACTIVE"
-            textSize = 8.5f
+            text = "PERSONAL AI NETWORK  /  NODE 01 ACTIVE"
+            textSize = 9f
             gravity = Gravity.CENTER
             setTextColor(0xFF829ABB.toInt())
             setPadding(0, 9, 0, 0)
@@ -128,10 +128,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, dp(4), 0, dp(10))
         }
         voiceOrb = VoiceOrbView(this)
-        hero.addView(voiceOrb, LinearLayout.LayoutParams(dp(208), dp(208)))
+        hero.addView(voiceOrb, LinearLayout.LayoutParams(dp(272), dp(272)))
         hero.addView(TextView(this).apply {
-            text = "◈  NEURAL CORE  •  VOICE INTERFACE  ◈"
-            textSize = 10f
+            text = "✧  QUANTUM NEURAL CORE  ✧"
+            textSize = 11f
             letterSpacing = 0.18f
             gravity = Gravity.CENTER
             setTextColor(0xFF91BCEB.toInt())
@@ -146,7 +146,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             background = roundedSurface(intArrayOf(0xFF162B49.toInt(), 0xFF10213A.toInt()), 0xFF315D8A.toInt(), dp(18), dp(1))
         }
         statusText = TextView(this).apply {
-            text = "Готов к разговору"
+            text = "NEURAL CORE  •  READY"
             textSize = 13f
             setTextColor(0xFFBBD3F7.toInt())
         }
@@ -184,7 +184,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, dp(6), 0, dp(6))
         }
         val menuButton = Button(this).apply {
-            text = "☰  МОДУЛИ  •  ЛИСТАЙ →"
+            text = "☰  МОДУЛИ  ·  СВАЙП В СТОРОНУ"
             isAllCaps = false
             textSize = 11f
             setTextColor(0xFFBFE4FF.toInt())
@@ -257,7 +257,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voicePanel.addView(composer)
 
         micButton = Button(this).apply {
-            text = "🎙  НАЧАТЬ ГОЛОСОВОЙ ДИАЛОГ"
+            text = "◉  АКТИВИРОВАТЬ ГОЛОСОВОЙ РЕЖИМ"
             textSize = 14f
             isAllCaps = false
             setTextColor(0xFFFFFFFF.toInt())
