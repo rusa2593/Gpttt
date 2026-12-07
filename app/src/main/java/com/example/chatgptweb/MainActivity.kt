@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.animation.ValueAnimator
 import android.view.animation.LinearInterpolator
 import android.webkit.CookieManager
@@ -75,23 +76,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun buildInterface() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF0B1020.toInt())
+            background = roundedSurface(intArrayOf(0xFF070D1B.toInt(), 0xFF101D35.toInt()), 0, 0, 0)
         }
         voicePanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 12, 16, 12)
-            setBackgroundColor(0xFF0B1020.toInt())
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(4, 5, 4, 10)
+            setPadding(dp(4), dp(9), dp(4), dp(12))
         }
         header.addView(TextView(this).apply {
             text = "U N I V E R S E"
-            textSize = 22f
-            letterSpacing = 0.28f
+            textSize = 25f
+            letterSpacing = 0.32f
             gravity = Gravity.CENTER
             setTextColor(0xFFEAF4FF.toInt())
             setTypeface(null, android.graphics.Typeface.BOLD)
@@ -105,8 +106,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 3, 0, 0)
         })
         val deviceLine = TextView(this).apply {
-            text = "ТЕЛЕФОН  •  АКТИВЕН     ПК  •  НЕ ПОДКЛЮЧЁН     СЕРВЕР  •  НЕ ПРОВЕРЕН"
-            textSize = 8f
+            text = "PERSONAL AI NETWORK  •  ANDROID NODE ACTIVE"
+            textSize = 8.5f
             gravity = Gravity.CENTER
             setTextColor(0xFF829ABB.toInt())
             setPadding(0, 9, 0, 0)
@@ -117,12 +118,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(0, 2, 0, 8)
+            setPadding(0, dp(4), 0, dp(10))
         }
         voiceOrb = VoiceOrbView(this)
-        hero.addView(voiceOrb, LinearLayout.LayoutParams(dp(176), dp(176)))
+        hero.addView(voiceOrb, LinearLayout.LayoutParams(dp(208), dp(208)))
         hero.addView(TextView(this).apply {
-            text = "YOUR PERSONAL AI • VOICE INTERFACE"
+            text = "◈  NEURAL CORE  •  VOICE INTERFACE  ◈"
             textSize = 10f
             letterSpacing = 0.18f
             gravity = Gravity.CENTER
@@ -134,8 +135,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(14, 10, 14, 10)
-            setBackgroundColor(0xFF15223A.toInt())
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            background = roundedSurface(intArrayOf(0xFF162B49.toInt(), 0xFF10213A.toInt()), 0xFF315D8A.toInt(), dp(18), dp(1))
         }
         statusText = TextView(this).apply {
             text = "Готов к разговору"
@@ -162,8 +163,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 textSize = 10f
                 gravity = Gravity.CENTER
                 setTextColor(if (active) 0xFF69DDAA.toInt() else 0xFF91A4C2.toInt())
-                setPadding(dp(5), dp(9), dp(5), dp(9))
-                setBackgroundColor(0xFF101F36.toInt())
+                setPadding(dp(5), dp(11), dp(5), dp(11))
+                background = roundedSurface(intArrayOf(0xFF172B48.toInt(), 0xFF101C31.toInt()), 0xFF263F61.toInt(), dp(14), dp(1))
             }
         deviceCards.addView(deviceCard("ТЕЛЕФОН", "Активен", true), LinearLayout.LayoutParams(0, dp(48), 1f))
         deviceCards.addView(deviceCard("КОМПЬЮТЕР", "Не подключён", false), LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5) })
@@ -173,14 +174,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val quickActions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(3), 0, dp(3))
+            setPadding(0, dp(6), 0, dp(6))
         }
         val menuButton = Button(this).apply {
             text = "☰  МЕНЮ"
             isAllCaps = false
             textSize = 11f
             setTextColor(0xFFBFE4FF.toInt())
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF18375B.toInt()))
+            background = roundedSurface(intArrayOf(0xFF1B3A61.toInt(), 0xFF122844.toInt()), 0xFF3B6593.toInt(), dp(14), dp(1))
             setOnClickListener { showMainMenu() }
         }
         val settingsButton = Button(this).apply {
@@ -188,7 +189,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             isAllCaps = false
             textSize = 11f
             setTextColor(0xFFBFE4FF.toInt())
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF18375B.toInt()))
+            background = roundedSurface(intArrayOf(0xFF164C65.toInt(), 0xFF12364F.toInt()), 0xFF3A9CB4.toInt(), dp(14), dp(1))
             setOnClickListener { configureAi() }
         }
         quickActions.addView(menuButton, LinearLayout.LayoutParams(0, dp(42), 1f))
@@ -219,8 +220,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 8, 8, 8)
-            setBackgroundColor(0xFF15223A.toInt())
+            setPadding(dp(10), dp(7), dp(7), dp(7))
+            background = roundedSurface(intArrayOf(0xFF172A45.toInt(), 0xFF101D31.toInt()), 0xFF294766.toInt(), dp(18), dp(1))
         }
         recognizedText = EditText(this).apply {
             hint = "Напиши сообщение…"
@@ -238,7 +239,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 18f
             isAllCaps = false
             setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF326CC2.toInt()))
+            background = roundedSurface(intArrayOf(0xFF3D91E8.toInt(), 0xFF245DB2.toInt()), 0xFF78BFFF.toInt(), dp(13), dp(1))
             setOnClickListener {
                 val message = recognizedText.text.toString()
                 recognizedText.setText("")
@@ -254,7 +255,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             isAllCaps = false
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(12, 12, 12, 12)
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF315FA8.toInt()))
+            background = roundedSurface(intArrayOf(0xFF2878C8.toInt(), 0xFF174A8A.toInt()), 0xFF6BCBFF.toInt(), dp(18), dp(1))
             setOnClickListener { if (handsFreeActive) stopHandsFree() else startSpeechRecognition() }
         }
         val micRow = LinearLayout(this).apply {
@@ -370,7 +371,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(0xFFEAF1FF.toInt())
             setPadding(14, 11, 14, 11)
             maxWidth = (resources.displayMetrics.widthPixels * 0.82f).toInt()
-            setBackgroundColor(if (role == "user") 0xFF244B80.toInt() else 0xFF1A2942.toInt())
+            background = roundedSurface(
+                if (role == "user") intArrayOf(0xFF24558A.toInt(), 0xFF193C68.toInt())
+                else intArrayOf(0xFF1B3452.toInt(), 0xFF14253D.toInt()),
+                if (role == "user") 0xFF4E91D0.toInt() else 0xFF315477.toInt(),
+                dp(16), dp(1)
+            )
         }
         row.addView(label)
         row.addView(bubble)
@@ -383,6 +389,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun roundedSurface(
+        colors: IntArray,
+        strokeColor: Int,
+        cornerRadius: Int,
+        strokeWidth: Int
+    ): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        colors
+    ).apply {
+        cornerRadius = cornerRadius.toFloat()
+        if (strokeWidth > 0) setStroke(strokeWidth, strokeColor)
+    }
+
 
     private fun setupWebView() {
         CookieManager.getInstance().setAcceptCookie(true)
