@@ -11,6 +11,7 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
@@ -179,11 +180,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showChat() {
         webView.visibility = View.VISIBLE
         voiceScroll.visibility = View.GONE
+        if (handsFreeActive) {
+            recognitionInProgress = false
+            try { speechRecognizer?.cancel() } catch (_: Exception) {}
+        }
     }
 
     private fun showVoice() {
         webView.visibility = View.GONE
         voiceScroll.visibility = View.VISIBLE
+        if (handsFreeActive) speechHandler.postDelayed({ beginListening() }, 350)
     }
 
     private fun startSpeechRecognition() {
@@ -327,7 +333,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val message = "Чтобы помощник отвечал на любые вопросы, нажмите «Настроить ИИ» и добавьте бесплатный API-ключ Groq с сайта console.groq.com."
             answerText.text = message
             speak(message)
-            configureAi()
             return
         }
         answerText.text = "Думаю…"
@@ -368,13 +373,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
-        if (ttsReady && text.isNotBlank()) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "voice-answer")
+        if (text.isBlank()) return
+        if (ttsReady) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "voice-answer")
+        } else if (handsFreeActive) {
+            speechHandler.postDelayed({ beginListening() }, 1200)
+        }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             ttsReady = (tts?.setLanguage(Locale("ru", "RU")) ?: TextToSpeech.LANG_NOT_SUPPORTED) >=
                 TextToSpeech.LANG_AVAILABLE
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) { }
+                override fun onDone(utteranceId: String?) {
+                    if (handsFreeActive) speechHandler.postDelayed({ beginListening() }, 500)
+                }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    if (handsFreeActive) speechHandler.postDelayed({ beginListening() }, 700)
+                }
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    if (handsFreeActive) speechHandler.postDelayed({ beginListening() }, 700)
+                }
+            })
         }
     }
 
