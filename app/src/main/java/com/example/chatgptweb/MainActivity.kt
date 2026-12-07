@@ -958,64 +958,88 @@ private class VoiceOrbView(context: android.content.Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val cx = width / 2f; val cy = height / 2f
-        val base = minOf(width, height) * 0.34f
-        val pulse = 1f + 0.035f * kotlin.math.sin(phase.toDouble()).toFloat()
+        val cx = width / 2f
+        val cy = height / 2f
+        val base = minOf(width, height) * 0.31f
         val active = listening || speaking
-        glow.setShadowLayer(base * (if (active) 0.62f else 0.38f), 0f, 0f, 0xAA3B9BFF.toInt())
-        canvas.drawCircle(cx, cy, base * pulse, glow)
+        val breathe = 1f + (if (active) 0.075f else 0.035f) *
+            kotlin.math.sin(phase.toDouble()).toFloat()
+
+        // Ambient halo and the luminous planetary core.
+        glow.style = Paint.Style.FILL
+        glow.color = 0x553A9BFF
+        glow.setShadowLayer(base * 0.8f, 0f, 0f, if (active) 0xFF42BFFF.toInt() else 0xAA2568D8.toInt())
+        canvas.drawCircle(cx, cy, base * 1.24f * breathe, glow)
         glow.clearShadowLayer()
         glow.shader = android.graphics.RadialGradient(
-            cx - base * 0.18f, cy - base * 0.2f, base * 1.25f,
-            intArrayOf(0xFF4D9BEA.toInt(), 0xFF173B69.toInt(), 0xFF08172D.toInt()),
-            null, android.graphics.Shader.TileMode.CLAMP
+            cx - base * 0.22f, cy - base * 0.28f, base * 1.48f,
+            intArrayOf(0xFFB8F2FF.toInt(), 0xFF398DDF.toInt(), 0xFF123B72.toInt(), 0xFF06152D.toInt()),
+            floatArrayOf(0f, 0.26f, 0.68f, 1f), android.graphics.Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(cx, cy, base * 1.02f, glow)
+        canvas.drawCircle(cx, cy, base * 0.72f * breathe, glow)
         glow.shader = null
-        for (i in 0..2) {
-            ring.color = if (active) 0xCC7BD8FF.toInt() else 0x7765A8D8
-            ring.alpha = 220 - i * 42
-            val radius = base * (1.12f + i * 0.2f) + if (active) 5f * kotlin.math.sin((phase + i).toDouble()).toFloat() else 0f
+
+        // Three animated orbital paths, like a miniature holographic universe.
+        for (index in 0..2) {
+            val orbitRadius = base * (1.13f + index * 0.19f)
+            ring.color = when (index) {
+                0 -> if (active) 0xE0B8F4FF.toInt() else 0xA080C9F0.toInt()
+                1 -> 0x9075B9F0.toInt()
+                else -> 0x7061A4D8.toInt()
+            }
+            ring.strokeWidth = (if (index == 0) 2.2f else 1.5f) * resources.displayMetrics.density
             canvas.save()
-            canvas.rotate((phase * (if (i % 2 == 0) 1f else -0.72f) * 57.3f) + i * 28f, cx, cy)
-            val orbit = RectF(cx - radius * 1.2f, cy - radius * 0.42f, cx + radius * 1.2f, cy + radius * 0.42f)
-            canvas.drawOval(orbit, ring)
-            glow.color = if (active) 0xFFB7F0FF.toInt() else 0xFF75B7EA.toInt()
-            canvas.drawCircle(cx + radius * 1.08f, cy, 3f * resources.displayMetrics.density, glow)
-            canvas.restore()
-        }
-        // Luminous neural nucleus instead of a static microphone glyph.
-        val coreRadius = base * (0.27f + if (active) 0.035f * kotlin.math.sin(phase * 2.0).toFloat() else 0f)
-        val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = android.graphics.RadialGradient(
-                cx - coreRadius * 0.28f, cy - coreRadius * 0.32f, coreRadius * 1.65f,
-                intArrayOf(0xFFF4FDFF.toInt(), 0xFF82D9FF.toInt(), 0xFF2878D0.toInt(), 0xFF102B55.toInt()),
-                floatArrayOf(0f, 0.24f, 0.62f, 1f), android.graphics.Shader.TileMode.CLAMP
+            canvas.rotate(phase * (if (index == 1) -48f else 36f) + index * 57f, cx, cy)
+            val oval = RectF(
+                cx - orbitRadius * 1.22f, cy - orbitRadius * 0.43f,
+                cx + orbitRadius * 1.22f, cy + orbitRadius * 0.43f
             )
+            canvas.drawOval(oval, ring)
+            glow.color = if (active) 0xFFF0FDFF.toInt() else 0xFF83D5FF.toInt()
+            glow.setShadowLayer(10f * resources.displayMetrics.density, 0f, 0f, 0xFF59C7FF.toInt())
+            canvas.drawCircle(cx + orbitRadius * 1.12f, cy, 4f * resources.displayMetrics.density, glow)
+            canvas.restore()
+            glow.clearShadowLayer()
         }
-        glow.color = 0xAA4DBBFF.toInt()
-        glow.setShadowLayer(base * 0.38f, 0f, 0f, 0xFF4BB9FF.toInt())
-        canvas.drawCircle(cx, cy, coreRadius * 1.42f, glow)
+
+        // A visible spherical nucleus, not a microphone glyph.
+        val sphere = base * 0.60f * breathe
+        glow.color = 0xB84BBFFF.toInt()
+        glow.setShadowLayer(base * 0.45f, 0f, 0f, 0xFF55C7FF.toInt())
+        canvas.drawCircle(cx, cy, sphere * 1.16f, glow)
         glow.clearShadowLayer()
-        canvas.drawCircle(cx, cy, coreRadius, corePaint)
-        corePaint.shader = null
-        ring.color = 0xD6DDF8FF.toInt()
-        ring.strokeWidth = 1.4f * resources.displayMetrics.density
-        canvas.drawCircle(cx, cy, coreRadius * 1.16f, ring)
-        glow.color = 0xFFE9FBFF.toInt()
-        canvas.drawCircle(cx - coreRadius * 0.3f, cy - coreRadius * 0.34f, coreRadius * 0.12f, glow)
-        glow.color = 0xFF142B4D.toInt()
-        wave.color = if (speaking) 0xFF8CDBFF.toInt() else 0xFF69B8FF.toInt()
-        val path = android.graphics.Path()
-        val span = base * 1.35f
-        for (i in 0..48) {
-            val x = cx - span / 2f + span * i / 48f
-            val envelope = kotlin.math.sin(Math.PI * i / 48.0).toFloat()
-            val amp = (if (active) 5f + level * 17f else 3f) * envelope
-            val y = cy + kotlin.math.sin((i * 0.42f + phase * 1.8f).toDouble()).toFloat() * amp
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        glow.shader = android.graphics.RadialGradient(
+            cx - sphere * 0.34f, cy - sphere * 0.38f, sphere * 1.48f,
+            intArrayOf(0xFFF7FEFF.toInt(), 0xFF91E5FF.toInt(), 0xFF367FD0.toInt(), 0xFF0A2450.toInt()),
+            floatArrayOf(0f, 0.22f, 0.58f, 1f), android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, sphere, glow)
+        glow.shader = null
+
+        // Curved latitude/longitude traces create the holographic sphere effect.
+        ring.color = 0xA9E1F9FF.toInt()
+        ring.strokeWidth = 1.1f * resources.displayMetrics.density
+        val latitude = RectF(cx - sphere * 0.88f, cy - sphere * 0.30f, cx + sphere * 0.88f, cy + sphere * 0.30f)
+        canvas.drawOval(latitude, ring)
+        canvas.save()
+        canvas.rotate(phase * 42f, cx, cy)
+        val meridian = RectF(cx - sphere * 0.36f, cy - sphere, cx + sphere * 0.36f, cy + sphere)
+        canvas.drawOval(meridian, ring)
+        canvas.restore()
+
+        // Voice activity becomes a moving luminous signal around the core.
+        wave.color = if (speaking) 0xFFF2FCFF.toInt() else 0xFF77D5FF.toInt()
+        wave.strokeWidth = 2.4f * resources.displayMetrics.density
+        val signal = Path()
+        val signalSpan = base * 1.72f
+        for (step in 0..64) {
+            val x = cx - signalSpan / 2f + signalSpan * step / 64f
+            val envelope = kotlin.math.sin(Math.PI * step / 64.0).toFloat()
+            val amplitude = (if (active) 4f + level * 18f else 2.5f) * envelope
+            val y = cy + kotlin.math.sin((step * 0.34f + phase * 2.2f).toDouble()).toFloat() * amplitude
+            if (step == 0) signal.moveTo(x, y) else signal.lineTo(x, y)
         }
-        canvas.drawPath(path, wave)
-        // Waveform and animated core form the live voice visualizer.\n        postInvalidateDelayed(40)
+        canvas.drawPath(signal, wave)
+        postInvalidateDelayed(32)
     }
 }
