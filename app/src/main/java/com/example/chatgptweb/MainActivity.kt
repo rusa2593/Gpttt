@@ -65,6 +65,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
         buildInterface()
         // UNIVERSE native interface is the app's primary experience.
+        // Final visual pass: neon control surfaces and animated orbital core.
     }
 
     private lateinit var messagesContainer: LinearLayout
