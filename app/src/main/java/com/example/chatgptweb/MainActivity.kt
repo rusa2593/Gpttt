@@ -64,11 +64,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(6, 4, 6, 4)
         }
         nav.addView(Button(this).apply {
-            text = "ChatGPT"
+            text = "💬 ChatGPT"
             setOnClickListener { showChat() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         nav.addView(Button(this).apply {
-            text = "Голосовой ИИ"
+            text = "🎙 Голосовой помощник"
             setOnClickListener { showVoice() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         nav.addView(Button(this).apply {
@@ -242,37 +242,37 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (response != null) {
             answerText.text = response
             speak(response)
-        } else askGemini(query)
+        } else askGroq(query)
     }
 
     private fun configureAi() {
         val input = EditText(this).apply {
-            hint = "Вставьте API-ключ Gemini"
+            hint = "Вставьте API-ключ Groq"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setText(getSharedPreferences("voice_ai", MODE_PRIVATE).getString("api_key", ""))
+            setText(getSharedPreferences("voice_ai", MODE_PRIVATE).getString("groq_api_key", ""))
         }
         android.app.AlertDialog.Builder(this)
             .setTitle("Подключение искусственного интеллекта")
-            .setMessage("Для свободного диалога нужен личный Gemini API-ключ. Получить его можно на aistudio.google.com/apikey. Ключ хранится в настройках этого приложения на телефоне. Не отправляйте его другим людям.")
+            .setMessage("Для свободного диалога нужен бесплатный API-ключ Groq. Создайте его на console.groq.com. Ключ сохранится только в настройках приложения на телефоне. Не публикуйте его в GitHub и не отправляйте другим людям.")
             .setView(input)
             .setPositiveButton("Сохранить и проверить") { _, _ ->
                 val key = input.text.toString().trim()
                 if (key.isEmpty()) {
                     answerText.text = "Ключ не введён. Помощник пока работает в режиме команд."
                 } else {
-                    getSharedPreferences("voice_ai", MODE_PRIVATE).edit().putString("api_key", key).apply()
+                    getSharedPreferences("voice_ai", MODE_PRIVATE).edit().putString("groq_api_key", key).apply()
                     answerText.text = "Ключ сохранён. Проверяю подключение…"
-                    askGemini("Ответь коротко: подключение работает.")
+                    askGroq("Ответь коротко: подключение работает.")
                 }
             }
             .setNegativeButton("Отмена", null)
             .show()
     }
 
-    private fun askGemini(question: String) {
-        val key = getSharedPreferences("voice_ai", MODE_PRIVATE).getString("api_key", "").orEmpty()
+    private fun askGroq(question: String) {
+        val key = getSharedPreferences("voice_ai", MODE_PRIVATE).getString("groq_api_key", "").orEmpty()
         if (key.isBlank()) {
-            val message = "Чтобы отвечать на любые вопросы, подключите ИИ: нажмите «Настроить ИИ» и добавьте Gemini API-ключ. Сейчас доступны простые голосовые команды."
+            val message = "Чтобы помощник отвечал на любые вопросы, нажмите «Настроить ИИ» и добавьте бесплатный API-ключ Groq с сайта console.groq.com."
             answerText.text = message
             speak(message)
             configureAi()
@@ -282,30 +282,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         Thread {
             var connection: HttpURLConnection? = null
             try {
-                connection = (URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent").openConnection() as HttpURLConnection).apply {
+                connection = (URL("https://api.groq.com/openai/v1/chat/completions").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = 20000
                     readTimeout = 30000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    setRequestProperty("x-goog-api-key", key)
+                    setRequestProperty("Authorization", "Bearer $key")
                 }
-                aiHistory.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", question))))
+                aiHistory.put(JSONObject().put("role", "user").put("content", question))
                 while (aiHistory.length() > 12) aiHistory.remove(0)
-                val payload = JSONObject().put("contents", aiHistory).put("generationConfig", JSONObject().put("maxOutputTokens", 700))
+                val payload = JSONObject()
+                    .put("model", "openai/gpt-oss-20b")
+                    .put("messages", aiHistory)
+                    .put("max_completion_tokens", 700)
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                 val body = stream.bufferedReader().use { it.readText() }
                 val json = JSONObject(body)
                 val answer = if (code in 200..299) {
-                    json.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text").trim()
-                } else "Ошибка ИИ ($code): " + json.optJSONObject("error")?.optString("message", "Проверьте API-ключ и доступ к модели")
-                if (code in 200..299) aiHistory.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", answer))))
+                    json.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
+                } else "Ошибка Groq ($code): " + json.optJSONObject("error")?.optString("message", "Проверьте API-ключ и лимит бесплатного тарифа")
+                if (code in 200..299) aiHistory.put(JSONObject().put("role", "assistant").put("content", answer))
                 runOnUiThread { answerText.text = answer; speak(answer) }
             } catch (e: Exception) {
                 runOnUiThread {
-                    answerText.text = "Не удалось связаться с ИИ. Проверьте интернет и ключ. Подробности: ${e.localizedMessage ?: "ошибка сети"}"
+                    answerText.text = "Не удалось связаться с Groq. Проверьте интернет и ключ. Подробности: ${e.localizedMessage ?: "ошибка сети"}"
                     speak(answerText.text.toString())
                 }
             } finally { connection?.disconnect() }
